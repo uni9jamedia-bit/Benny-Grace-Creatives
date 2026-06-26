@@ -116,7 +116,7 @@ export default function ReviewForm() {
           <div className="flex items-center space-x-6">
             <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 overflow-hidden flex-shrink-0 flex items-center justify-center">
               {formData.imageUrl ? (
-                <img src={formData.imageUrl} alt="Profile preview" className="w-full h-full object-cover" />
+                <img src={formData.imageUrl} alt="Profile preview" loading="lazy" className="w-full h-full object-cover" />
               ) : (
                 <ImageIcon className="w-6 h-6 text-gray-400" />
               )}

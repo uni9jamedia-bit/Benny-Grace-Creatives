@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { db } from '../../lib/db';
 import { Project, WhatIDoItem } from '../../types';
-import { Button, ConfirmModal } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { Trash2, Edit, Image as ImageIcon } from 'lucide-react';
 
 import { hasSupabase, supabaseConfigInfo } from '../../lib/supabase';
@@ -11,8 +11,6 @@ export default function AdminPortfolio() {
   const [categories, setCategories] = useState<WhatIDoItem[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [currentProject, setCurrentProject] = useState<Project>({ id: '', title: '', category: '', description: '', imageUrl: '' });
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     loadProjects();
@@ -69,14 +67,32 @@ export default function AdminPortfolio() {
 
   const handleSave = async () => {
     if (currentProject.title && currentProject.imageUrl) {
-      if (isEditing && currentProject.id) {
-        await db.updateProject(currentProject);
+      const itemToSave = { ...currentProject };
+      const isUpdating = isEditing && currentProject.id;
+
+      // Optimistic UI Update
+      if (isUpdating) {
+        setProjects(prev => prev.map(item => item.id === itemToSave.id ? itemToSave as Project : item));
       } else {
-        await db.addProject(currentProject);
+        const tempId = `temp-${Date.now()}`;
+        setProjects(prev => [{...itemToSave, id: tempId} as Project, ...prev]);
       }
+
       setIsEditing(false);
       setCurrentProject({ id: '', title: '', category: '', description: '', imageUrl: '' });
-      loadProjects();
+
+      // Background DB operation
+      try {
+        if (isUpdating) {
+          await db.updateProject(itemToSave);
+        } else {
+          await db.addProject(itemToSave);
+        }
+        loadProjects();
+      } catch (error) {
+        console.error("Error saving project:", error);
+        loadProjects(); // Revert on error
+      }
     } else {
       alert("Please provide at least a title and image");
     }
@@ -86,7 +102,7 @@ export default function AdminPortfolio() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     
-    // Process files sequentially or in parallel
+    // Process files sequentially
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const reader = new FileReader();
@@ -101,7 +117,16 @@ export default function AdminPortfolio() {
             description: '',
             imageUrl: compressed
           };
-          await db.addProject(newProject);
+          
+          // Optimistic update for each file
+          const tempId = `temp-upload-${Date.now()}-${i}`;
+          setProjects(prev => [{...newProject, id: tempId} as Project, ...prev]);
+          
+          try {
+            await db.addProject(newProject);
+          } catch(err) {
+            console.error(err);
+          }
           resolve();
         };
       });
@@ -116,16 +141,23 @@ export default function AdminPortfolio() {
     }
   };
 
-  const confirmDelete = (id: string) => {
-    setProjectToDelete(id);
-    setDeleteModalOpen(true);
-  };
+  const handleDelete = async (idToDelete: string) => {
+    if (idToDelete.startsWith('temp-')) {
+      alert("This project is still being saved. Please wait a moment.");
+      return;
+    }
 
-  const handleDelete = async () => {
-    if (projectToDelete) {
-      await db.deleteProject(projectToDelete);
-      setProjectToDelete(null);
+    if (!window.confirm("Are you sure you want to delete this project?")) return;
+
+    // Optimistic UI Update
+    setProjects(prev => prev.filter(item => item.id !== idToDelete));
+
+    try {
+      await db.deleteProject(idToDelete);
       loadProjects();
+    } catch (error) {
+      console.error("Error deleting project:", error);
+      loadProjects(); // Revert on error
     }
   };
 
@@ -140,7 +172,9 @@ export default function AdminPortfolio() {
             <div>Format: {supabaseConfigInfo.isValidUrl ? '✅ URL valid' : '❌ URL invalid (check for typos)'}</div>
           </div>
           <p className="mt-2 text-xs">
-            To permanently save data, please go to <strong>Settings &gt; Secrets</strong> in AI Studio, add these two variables exactly as named above, then <strong>restart the dev server</strong>.
+            <strong>In AI Studio:</strong> Go to Settings &gt; Secrets, add the variables, then restart the dev server. <br/>
+            <strong>On Netlify:</strong> Go to Site settings &gt; Environment variables, add them there, and trigger a new deploy. <br/>
+            <strong>Local Code:</strong> Create a <code>.env</code> file in the root of your project and paste the variables there.
           </p>
         </div>
       )}
@@ -209,11 +243,11 @@ export default function AdminPortfolio() {
       <div className="grid md:grid-cols-3 gap-6">
         {projects.map(project => (
           <div key={project.id} className="bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden relative group">
-            <div className="absolute top-4 right-4 z-10 flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="absolute top-4 right-4 z-10 flex space-x-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
               <button onClick={() => { setCurrentProject(project); setIsEditing(true); }} className="p-2 text-gray-400 hover:text-white bg-black/80 rounded-lg backdrop-blur">
                 <Edit className="w-4 h-4" />
               </button>
-              <button onClick={() => confirmDelete(project.id)} className="p-2 text-red-500 hover:text-red-400 bg-black/80 rounded-lg backdrop-blur">
+              <button onClick={() => handleDelete(project.id)} className="p-2 text-red-500 hover:text-red-400 bg-black/80 rounded-lg backdrop-blur">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
@@ -227,14 +261,6 @@ export default function AdminPortfolio() {
           </div>
         ))}
       </div>
-
-      <ConfirmModal
-        isOpen={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
-        onConfirm={handleDelete}
-        title="Delete Project"
-        message="Are you sure you want to delete this project? This action cannot be undone."
-      />
     </div>
   );
 }

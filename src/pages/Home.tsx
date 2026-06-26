@@ -35,6 +35,7 @@ export default function Home() {
           <img 
             src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80" 
             alt="Digital Creativity Background" 
+            fetchPriority="high"
             className="w-full h-full object-cover opacity-30"
           />
         </div>
@@ -76,6 +77,7 @@ export default function Home() {
               <img 
                 src="https://i.ibb.co/Z6hQdsFZ/20260623-172115.jpg" 
                 alt="Creative Professional Workspace" 
+                fetchPriority="high"
                 className="relative z-10 rounded-2xl shadow-2xl border border-white/10 w-full object-cover min-h-[500px] md:min-h-[600px] lg:min-h-[700px]"
               />
             </motion.div>
@@ -99,6 +101,7 @@ export default function Home() {
                 <img 
                   src={project.imageUrl} 
                   alt={project.title} 
+                  loading="lazy"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                 />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -151,6 +154,7 @@ export default function Home() {
                   transition={{ duration: 0.4 }}
                   src={item.imageUrl} 
                   alt={item.title} 
+                  loading="lazy"
                   className="w-full h-full object-cover" 
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-white dark:from-[#0f0f0f] via-transparent to-transparent opacity-60" />
@@ -264,6 +268,7 @@ export default function Home() {
             <img 
               src={settings?.whyChooseUsImage === 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' ? 'https://i.ibb.co/GfnZRNW8/20260623-172216.jpg' : (settings?.whyChooseUsImage || "https://i.ibb.co/GfnZRNW8/20260623-172216.jpg")} 
               alt="Team Collaboration" 
+              loading="lazy"
               className="relative z-10 rounded-2xl border border-gray-200 dark:border-white/10 w-full object-cover aspect-[4/3] shadow-lg dark:shadow-none"
             />
           </div>
@@ -292,7 +297,7 @@ export default function Home() {
                 <p className="text-gray-700 dark:text-gray-300 mb-8 text-lg italic relative z-10 flex-1">{test.text}</p>
                 <div className="flex items-center space-x-4 mt-auto">
                   {test.imageUrl ? (
-                    <img src={test.imageUrl} alt={test.name} className="w-12 h-12 rounded-full object-cover border border-gray-200 dark:border-white/10" />
+                    <img src={test.imageUrl} alt={test.name} loading="lazy" className="w-12 h-12 rounded-full object-cover border border-gray-200 dark:border-white/10" />
                   ) : (
                     <div className="w-12 h-12 rounded-full bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 flex items-center justify-center">
                       <span className="text-xl font-bold text-gray-500">{test.name.charAt(0)}</span>

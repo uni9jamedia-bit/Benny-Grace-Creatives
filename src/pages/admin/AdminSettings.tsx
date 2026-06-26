@@ -50,7 +50,9 @@ export default function AdminSettings() {
             <div>Format: {supabaseConfigInfo.isValidUrl ? '✅ URL valid' : '❌ URL invalid (check for typos)'}</div>
           </div>
           <p className="mt-2 text-xs">
-            To permanently save data, please go to <strong>Settings &gt; Secrets</strong> in AI Studio, add these two variables exactly as named above, then <strong>restart the dev server</strong>.
+            <strong>In AI Studio:</strong> Go to Settings &gt; Secrets, add the variables, then restart the dev server. <br/>
+            <strong>On Netlify:</strong> Go to Site settings &gt; Environment variables, add them there, and trigger a new deploy. <br/>
+            <strong>Local Code:</strong> Create a <code>.env</code> file in the root of your project and paste the variables there.
           </p>
         </div>
       )}

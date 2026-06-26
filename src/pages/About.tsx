@@ -27,6 +27,7 @@ export default function About() {
             <img 
               src={settings?.aboutImage || "https://i.ibb.co/Z6hQdsFZ/20260623-172115.jpg"} 
               alt="Our Workspace" 
+              loading="lazy"
               className="rounded-2xl border border-gray-200 dark:border-white/10 w-full object-cover shadow-sm dark:shadow-none"
             />
           </div>

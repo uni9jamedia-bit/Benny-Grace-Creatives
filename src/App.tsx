@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import PublicLayout from './components/PublicLayout';
@@ -12,23 +12,30 @@ import AdminLayout from './components/AdminLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 
 // Public Pages
-import Home from './pages/Home';
-import About from './pages/About';
-import Services from './pages/Services';
-import Training from './pages/Training';
-import Vision from './pages/Vision';
-import Portfolio from './pages/Portfolio';
-import Contact from './pages/Contact';
+const Home = lazy(() => import('./pages/Home'));
+const About = lazy(() => import('./pages/About'));
+const Services = lazy(() => import('./pages/Services'));
+const Training = lazy(() => import('./pages/Training'));
+const Vision = lazy(() => import('./pages/Vision'));
+const Portfolio = lazy(() => import('./pages/Portfolio'));
+const Contact = lazy(() => import('./pages/Contact'));
 
 // Admin Pages
-import AdminLogin from './pages/admin/AdminLogin';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminServices from './pages/admin/AdminServices';
-import AdminPortfolio from './pages/admin/AdminPortfolio';
-import AdminTestimonials from './pages/admin/AdminTestimonials';
-import AdminSettings from './pages/admin/AdminSettings';
-import AdminProofs from './pages/admin/AdminProofs';
-import AdminWhatIDo from './pages/admin/AdminWhatIDo';
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminServices = lazy(() => import('./pages/admin/AdminServices'));
+const AdminPortfolio = lazy(() => import('./pages/admin/AdminPortfolio'));
+const AdminTestimonials = lazy(() => import('./pages/admin/AdminTestimonials'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminProofs = lazy(() => import('./pages/admin/AdminProofs'));
+const AdminWhatIDo = lazy(() => import('./pages/admin/AdminWhatIDo'));
+const AdminDiagnostics = lazy(() => import('./pages/admin/AdminDiagnostics'));
+
+const PageLoader = () => (
+  <div className="flex h-[60vh] w-full items-center justify-center">
+    <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+  </div>
+);
 
 function PageWrapper({ children }: { children: React.ReactNode }) {
   return (
@@ -39,7 +46,9 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
       transition={{ duration: 0.3 }}
       className="w-full"
     >
-      {children}
+      <Suspense fallback={<PageLoader />}>
+        {children}
+      </Suspense>
     </motion.div>
   );
 }
@@ -77,6 +86,7 @@ function AnimatedRoutes() {
           <Route path="testimonials" element={<PageWrapper><AdminTestimonials /></PageWrapper>} />
           <Route path="settings" element={<PageWrapper><AdminSettings /></PageWrapper>} />
           <Route path="proofs" element={<PageWrapper><AdminProofs /></PageWrapper>} />
+          <Route path="diagnostics" element={<PageWrapper><AdminDiagnostics /></PageWrapper>} />
         </Route>
       </Routes>
     </AnimatePresence>

@@ -8,8 +8,14 @@ export default function AdminDashboard() {
     proofs: 0,
     pendingProofs: 0
   });
+  const [syncing, setSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{ type: 'success' | 'error', message: string } | null>(null);
 
   useEffect(() => {
+    loadStats();
+  }, []);
+
+  const loadStats = () => {
     Promise.all([
       db.getServices(),
       db.getPortfolio(),
@@ -22,11 +28,53 @@ export default function AdminDashboard() {
         pendingProofs: proofs.filter(p => p.status === 'pending').length
       });
     });
-  }, []);
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    setSyncStatus(null);
+    try {
+      const success = await db.syncLocalToSupabase();
+      if (success) {
+        setSyncStatus({ type: 'success', message: 'Data synced successfully to database!' });
+        loadStats();
+      } else {
+        setSyncStatus({ type: 'error', message: 'Failed to sync data. Check connection.' });
+      }
+    } catch (err) {
+      setSyncStatus({ type: 'error', message: 'An error occurred during sync.' });
+    } finally {
+      setSyncing(false);
+      // Clear status after 5 seconds
+      setTimeout(() => setSyncStatus(null), 5000);
+    }
+  };
 
   return (
     <div>
-      <h1 className="text-3xl font-bold mb-8">Dashboard Overview</h1>
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+        <h1 className="text-3xl font-bold text-white">Dashboard Overview</h1>
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className={`flex items-center justify-center space-x-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-green-600/20 ${
+            syncing 
+              ? 'bg-green-600/50 cursor-not-allowed text-white/50' 
+              : 'bg-green-600 hover:bg-green-500 text-white hover:scale-105 active:scale-95'
+          }`}
+        >
+          <div className={`w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin ${syncing ? 'block' : 'hidden'}`} />
+          <span>{syncing ? 'Syncing...' : 'Sync Data to Database'}</span>
+        </button>
+      </div>
+
+      {syncStatus && (
+        <div className={`mb-6 p-4 rounded-xl text-sm font-medium animate-in fade-in slide-in-from-top-4 ${
+          syncStatus.type === 'success' ? 'bg-green-500/10 text-green-500 border border-green-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'
+        }`}>
+          {syncStatus.message}
+        </div>
+      )}
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-[#0a0a0a] border border-white/10 p-6 rounded-2xl">

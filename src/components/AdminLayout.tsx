@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Briefcase, Image as ImageIcon, Settings, Users, LogOut, MessageSquareQuote, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Briefcase, Image as ImageIcon, Settings, Users, LogOut, MessageSquareQuote, Menu, X, Activity } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const sidebarLinks = [
@@ -11,6 +11,7 @@ const sidebarLinks = [
   { name: 'Testimonials', path: '/admin/testimonials', icon: MessageSquareQuote },
   { name: 'Training Proofs', path: '/admin/proofs', icon: Users },
   { name: 'Settings', path: '/admin/settings', icon: Settings },
+  { name: 'Diagnostics', path: '/admin/diagnostics', icon: Activity },
 ];
 
 export default function AdminLayout() {

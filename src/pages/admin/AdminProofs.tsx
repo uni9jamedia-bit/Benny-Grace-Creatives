@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/db';
 import { PaymentProof } from '../../types';
-import { Button, ConfirmModal } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { CheckCircle, XCircle, Trash2, ExternalLink } from 'lucide-react';
 
 export default function AdminProofs() {
   const [proofs, setProofs] = useState<PaymentProof[]>([]);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [proofToDelete, setProofToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     loadProofs();
@@ -19,20 +17,32 @@ export default function AdminProofs() {
   };
 
   const handleUpdateStatus = async (id: string, status: 'approved' | 'rejected') => {
-    await db.updatePaymentProofStatus(id, status);
-    loadProofs();
-  };
+    // Optimistic UI Update
+    setProofs(prev => prev.map(proof => proof.id === id ? { ...proof, status } : proof));
 
-  const confirmDelete = (id: string) => {
-    setProofToDelete(id);
-    setDeleteModalOpen(true);
-  };
-
-  const handleDelete = async () => {
-    if (proofToDelete) {
-      await db.deletePaymentProof(proofToDelete);
-      setProofToDelete(null);
+    // Background DB operation
+    try {
+      await db.updatePaymentProofStatus(id, status);
       loadProofs();
+    } catch (error) {
+      console.error("Error updating status:", error);
+      loadProofs(); // Revert on error
+    }
+  };
+
+  const handleDelete = async (idToDelete: string) => {
+    if (!window.confirm("Are you sure you want to delete this payment record permanently?")) return;
+
+    // Optimistic UI Update
+    setProofs(prev => prev.filter(proof => proof.id !== idToDelete));
+
+    // Background DB operation
+    try {
+      await db.deletePaymentProof(idToDelete);
+      loadProofs();
+    } catch (error) {
+      console.error("Error deleting proof:", error);
+      loadProofs(); // Revert on error
     }
   };
 
@@ -105,7 +115,7 @@ export default function AdminProofs() {
                         </button>
                       </>
                     )}
-                    <button onClick={() => confirmDelete(proof.id)} title="Delete Record" className="text-red-500 hover:text-red-400 p-1">
+                    <button onClick={() => handleDelete(proof.id)} title="Delete Record" className="text-red-500 hover:text-red-400 p-1">
                       <Trash2 className="w-5 h-5" />
                     </button>
                   </td>
@@ -115,14 +125,6 @@ export default function AdminProofs() {
           </table>
         </div>
       </div>
-
-      <ConfirmModal
-        isOpen={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
-        onConfirm={handleDelete}
-        title="Delete Record"
-        message="Are you sure you want to delete this record? This action cannot be undone."
-      />
     </div>
   );
 }

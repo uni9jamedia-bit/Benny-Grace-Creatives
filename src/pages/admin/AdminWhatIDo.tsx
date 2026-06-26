@@ -3,15 +3,16 @@ import { db } from '../../lib/db';
 import { WhatIDoItem } from '../../types';
 import { Button, ConfirmModal } from '../../components/ui';
 import { Trash2, Edit, Image as ImageIcon } from 'lucide-react';
-
+import { compressImage } from '../../lib/imageUtils';
 import { hasSupabase } from '../../lib/supabase';
 
 export default function AdminWhatIDo() {
   const [items, setItems] = useState<WhatIDoItem[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [currentItem, setCurrentItem] = useState<WhatIDoItem>({ id: '', title: '', description: '', imageUrl: '' });
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteMode, setDeleteMode] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   useEffect(() => {
     loadItems();
@@ -26,8 +27,9 @@ export default function AdminWhatIDo() {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setCurrentItem(prev => ({ ...prev, imageUrl: reader.result as string }));
+      reader.onloadend = async () => {
+        const compressed = await compressImage(reader.result as string, 600);
+        setCurrentItem(prev => ({ ...prev, imageUrl: compressed }));
       };
       reader.readAsDataURL(file);
     }
@@ -35,35 +37,64 @@ export default function AdminWhatIDo() {
 
   const handleSave = async () => {
     if (currentItem.title && currentItem.imageUrl) {
-      if (isEditing && currentItem.id) {
-        await db.updateWhatIDo(currentItem);
+      const itemToSave = { ...currentItem };
+      const isUpdating = isEditing && currentItem.id;
+
+      // Optimistic UI Update
+      if (isUpdating) {
+        setItems(prev => prev.map(item => item.id === itemToSave.id ? itemToSave as WhatIDoItem : item));
       } else {
-        await db.addWhatIDo(currentItem);
+        const tempId = `temp-${Date.now()}`;
+        setItems(prev => [{...itemToSave, id: tempId} as WhatIDoItem, ...prev]);
       }
+
       setIsEditing(false);
       setCurrentItem({ id: '', title: '', description: '', imageUrl: '' });
-      loadItems();
+
+      // Background DB operation
+      try {
+        if (isUpdating) {
+          await db.updateWhatIDo(itemToSave);
+        } else {
+          await db.addWhatIDo(itemToSave);
+        }
+        loadItems();
+      } catch (error) {
+        console.error("Error saving:", error);
+        loadItems(); // Revert on error
+      }
     } else {
       alert("Please provide at least a title and image URL / file");
     }
   };
 
-  const confirmDelete = (id: string) => {
-    setItemToDelete(id);
-    setDeleteModalOpen(true);
-  };
-
-  const executeDelete = async () => {
-    if (itemToDelete) {
-      await db.deleteWhatIDo(itemToDelete);
-      setProjectToDeleteStateNull();
-      loadItems();
+  const handleDeleteClick = (id: string) => {
+    if (id.startsWith('temp-')) {
+      alert("This item is still being saved. Please wait a moment before deleting.");
+      return;
     }
+    setItemToDelete(id);
+    setIsDeleteModalOpen(true);
   };
 
-  const setProjectToDeleteStateNull = () => {
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+    
+    const idToDelete = itemToDelete;
+    setIsDeleteModalOpen(false);
     setItemToDelete(null);
-    setDeleteModalOpen(false);
+
+    // Optimistic UI Update
+    setItems(prev => prev.filter(item => item.id !== idToDelete));
+
+    // Background DB operation
+    try {
+      await db.deleteWhatIDo(idToDelete);
+      loadItems();
+    } catch (error) {
+      console.error("Error deleting:", error);
+      loadItems(); // Revert on error
+    }
   };
 
   const handleEdit = (item: WhatIDoItem) => {
@@ -90,6 +121,24 @@ export default function AdminWhatIDo() {
             Cancel Edit
           </Button>
         )}
+      </div>
+
+      <div className="sticky top-0 z-20 -mx-4 px-4 py-3 bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/10 flex items-center justify-between transition-all">
+        <div className="flex items-center space-x-3">
+          <div className={`p-2 rounded-lg ${deleteMode ? 'bg-red-500/20 text-red-500' : 'bg-white/5 text-gray-500'}`}>
+            <Trash2 className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-sm font-bold block leading-none">Delete Mode</span>
+            <span className="text-[10px] text-gray-500 uppercase tracking-wider">{deleteMode ? 'Active - Be careful' : 'Inactive'}</span>
+          </div>
+        </div>
+        <button 
+          onClick={() => setDeleteMode(!deleteMode)}
+          className={`relative inline-flex h-7 w-12 items-center rounded-full transition-all duration-300 focus:outline-none shadow-inner ${deleteMode ? 'bg-red-600' : 'bg-gray-700'}`}
+        >
+          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform duration-300 ${deleteMode ? 'translate-x-6' : 'translate-x-1'}`} />
+        </button>
       </div>
 
       <div className="bg-[#0a0a0a] border border-white/10 p-6 rounded-2xl space-y-6">
@@ -141,20 +190,41 @@ export default function AdminWhatIDo() {
             {currentItem.imageUrl && (
               <div className="flex items-center space-x-2">
                 <span className="text-sm text-green-400">Image selected</span>
-                <img src={currentItem.imageUrl} alt="preview" className="w-10 h-10 object-cover rounded" />
+                <img src={currentItem.imageUrl} alt="preview" className="w-10 h-10 object-cover rounded border border-white/10" />
               </div>
             )}
           </div>
         </div>
 
-        <Button onClick={handleSave}>
-          {isEditing ? 'Update Skill / Service' : 'Save Skill / Service'}
-        </Button>
+        <div className="flex space-x-4 pt-4">
+          <Button onClick={handleSave}>
+            {isEditing ? 'Update Skill / Service' : 'Save Skill / Service'}
+          </Button>
+          {isEditing && (
+            <Button variant="outline" onClick={() => {
+              setIsEditing(false);
+              setCurrentItem({ id: '', title: '', description: '', imageUrl: '' });
+            }}>
+              Cancel
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map(item => (
           <div key={item.id} className="bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden relative group flex flex-col">
+            <div className="absolute top-4 right-4 z-10 flex space-x-2">
+              <button onClick={() => handleEdit(item)} className="p-2 bg-black/80 hover:bg-black rounded-lg text-blue-400 backdrop-blur transition shadow-lg">
+                <Edit className="w-4 h-4" />
+              </button>
+              {deleteMode && (
+                <button onClick={() => handleDeleteClick(item.id)} className="p-2 bg-red-600 hover:bg-red-700 rounded-lg text-white shadow-lg transition-all animate-pulse">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            
             <div className="h-48 overflow-hidden bg-black relative">
               <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
             </div>
@@ -163,26 +233,19 @@ export default function AdminWhatIDo() {
                 <h3 className="font-bold text-lg text-white mb-2">{item.title}</h3>
                 <p className="text-gray-400 text-sm">{item.description}</p>
               </div>
-              <div className="flex justify-end space-x-2 mt-4 pt-4 border-t border-white/5">
-                <button onClick={() => handleEdit(item)} className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-blue-400 transition">
-                  <Edit className="w-4 h-4" />
-                </button>
-                <button onClick={() => confirmDelete(item.id)} className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-red-500 transition">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           </div>
         ))}
       </div>
 
-      <ConfirmModal
-        isOpen={deleteModalOpen}
-        onClose={setProjectToDeleteStateNull}
-        onConfirm={executeDelete}
+      <ConfirmModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
         title="Delete Item"
         message="Are you sure you want to delete this 'What I Do' item? This action cannot be undone."
       />
     </div>
   );
 }
+

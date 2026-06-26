@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { db } from '../../lib/db';
 import { Testimonial } from '../../types';
-import { Button, ConfirmModal } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { Trash2, Edit, Image as ImageIcon, CheckCircle, XCircle } from 'lucide-react';
 
 import { hasSupabase } from '../../lib/supabase';
@@ -12,8 +12,6 @@ export default function AdminTestimonials() {
   const [currentTestimonial, setCurrentTestimonial] = useState<Testimonial>({
     id: '', name: '', role: '', company: '', text: '', imageUrl: '', status: 'approved'
   });
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [testimonialToDelete, setTestimonialToDelete] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'approved' | 'pending' | 'rejected'>('approved');
 
   useEffect(() => {
@@ -37,30 +35,67 @@ export default function AdminTestimonials() {
   };
 
   const handleSave = async () => {
-    if (isEditing && currentTestimonial.id) {
-      await db.updateTestimonial(currentTestimonial);
+    const itemToSave = { ...currentTestimonial };
+    const isUpdating = isEditing && currentTestimonial.id;
+    
+    // Optimistic Update
+    if (isUpdating) {
+      setTestimonials(prev => prev.map(item => item.id === itemToSave.id ? itemToSave : item));
     } else {
-      await db.addTestimonial({ ...currentTestimonial, status: 'approved' });
+      const tempId = `temp-${Date.now()}`;
+      setTestimonials(prev => [{...itemToSave, id: tempId, status: 'approved'}, ...prev]);
     }
+    
     setCurrentTestimonial({ id: '', name: '', role: '', company: '', text: '', imageUrl: '', status: 'approved' });
     setIsEditing(false);
-    loadTestimonials();
+    
+    // Background DB
+    try {
+      if (isUpdating) {
+        await db.updateTestimonial(itemToSave);
+      } else {
+        await db.addTestimonial({ ...itemToSave, status: 'approved' });
+      }
+      loadTestimonials();
+    } catch (e) {
+      console.error(e);
+      loadTestimonials();
+    }
   };
 
   const handleStatusChange = async (testimonial: Testimonial, newStatus: 'approved' | 'rejected') => {
-    await db.updateTestimonial({ ...testimonial, status: newStatus });
-    loadTestimonials();
+    const updatedTestimonial = { ...testimonial, status: newStatus };
+    
+    // Optimistic Update
+    setTestimonials(prev => prev.map(item => item.id === testimonial.id ? updatedTestimonial : item));
+    
+    // Background DB
+    try {
+      await db.updateTestimonial(updatedTestimonial);
+      loadTestimonials();
+    } catch (e) {
+      console.error(e);
+      loadTestimonials();
+    }
   };
 
-  const confirmDelete = (id: string) => {
-    setTestimonialToDelete(id);
-    setDeleteModalOpen(true);
-  };
+  const handleDelete = async (idToDelete: string) => {
+    if (idToDelete.startsWith('temp-')) {
+      alert("This testimonial is still being saved. Please wait.");
+      return;
+    }
 
-  const handleDelete = async () => {
-    if (testimonialToDelete) {
-      await db.deleteTestimonial(testimonialToDelete);
-      setTestimonialToDelete(null);
+    if (!window.confirm("Are you sure you want to delete this testimonial?")) return;
+
+    // Optimistic Update
+    setTestimonials(prev => prev.filter(item => item.id !== idToDelete));
+    
+    // Background DB
+    try {
+      await db.deleteTestimonial(idToDelete);
+      loadTestimonials();
+    } catch (e) {
+      console.error(e);
       loadTestimonials();
     }
   };
@@ -186,7 +221,7 @@ export default function AdminTestimonials() {
         ) : (
           filteredTestimonials.map(testimonial => (
             <div key={testimonial.id} className="bg-[#0a0a0a] border border-white/10 p-6 rounded-2xl relative group flex flex-col">
-              <div className="absolute top-4 right-4 flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute top-4 right-4 flex space-x-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                 {activeTab === 'pending' && (
                   <>
                     <button onClick={() => handleStatusChange(testimonial, 'approved')} className="p-2 text-green-500 hover:text-green-400 bg-black rounded-lg" title="Approve">
@@ -207,7 +242,7 @@ export default function AdminTestimonials() {
                     <Edit className="w-4 h-4" />
                   </button>
                 )}
-                <button onClick={() => confirmDelete(testimonial.id)} className="p-2 text-red-500 hover:text-red-400 bg-black rounded-lg" title="Delete">
+                <button onClick={() => handleDelete(testimonial.id)} className="p-2 text-red-500 hover:text-red-400 bg-black rounded-lg" title="Delete">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -237,14 +272,6 @@ export default function AdminTestimonials() {
           ))
         )}
       </div>
-
-      <ConfirmModal
-        isOpen={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
-        onConfirm={handleDelete}
-        title="Delete Testimonial"
-        message="Are you sure you want to delete this testimonial? This action cannot be undone."
-      />
     </div>
   );
 }

@@ -96,11 +96,11 @@ export function ConfirmModal({
       >
         <h3 className="text-xl font-bold mb-2 text-white">{title}</h3>
         <p className="text-gray-400 mb-6">{message}</p>
-        <div className="flex justify-end space-x-3">
-          <Button variant="outline" onClick={onClose}>
+        <div className="flex flex-col sm:flex-row justify-end gap-3 sm:gap-0 sm:space-x-3">
+          <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
             Cancel
           </Button>
-          <Button variant="danger" onClick={() => { onConfirm(); onClose(); }}>
+          <Button variant="danger" onClick={() => { onConfirm(); onClose(); }} className="w-full sm:w-auto">
             Delete
           </Button>
         </div>

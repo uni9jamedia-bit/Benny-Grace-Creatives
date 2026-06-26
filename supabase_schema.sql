@@ -82,11 +82,49 @@ SELECT
   'BENNY GRACE CREATIVES is a trusted digital design and web development brand.'
 WHERE NOT EXISTS (SELECT 1 FROM site_settings);
 
--- Disable Row Level Security (RLS) so the app can freely read and write
--- Since this is a personal portfolio app and you don't have user accounts set up for visitors
-ALTER TABLE site_settings DISABLE ROW LEVEL SECURITY;
-ALTER TABLE services DISABLE ROW LEVEL SECURITY;
-ALTER TABLE portfolio DISABLE ROW LEVEL SECURITY;
-ALTER TABLE testimonials DISABLE ROW LEVEL SECURITY;
-ALTER TABLE what_i_do DISABLE ROW LEVEL SECURITY;
-ALTER TABLE payment_proofs DISABLE ROW LEVEL SECURITY;
+-- Enable Row Level Security (RLS)
+ALTER TABLE site_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE services ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portfolio ENABLE ROW LEVEL SECURITY;
+ALTER TABLE testimonials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE what_i_do ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_proofs ENABLE ROW LEVEL SECURITY;
+
+-- Create policies to allow public read/write for now
+-- Note: In a production app with user accounts, you would restrict the 'write' policies to authenticated users.
+-- Since this is a personal portfolio app and you don't have Supabase Auth set up yet, we allow public access.
+
+-- Portfolio Policies
+CREATE POLICY "Allow public read access on portfolio" ON portfolio FOR SELECT USING (true);
+CREATE POLICY "Allow public insert access on portfolio" ON portfolio FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access on portfolio" ON portfolio FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete access on portfolio" ON portfolio FOR DELETE USING (true);
+
+-- Services Policies
+CREATE POLICY "Allow public read access on services" ON services FOR SELECT USING (true);
+CREATE POLICY "Allow public insert access on services" ON services FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access on services" ON services FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete access on services" ON services FOR DELETE USING (true);
+
+-- Site Settings Policies
+CREATE POLICY "Allow public read access on site_settings" ON site_settings FOR SELECT USING (true);
+CREATE POLICY "Allow public insert access on site_settings" ON site_settings FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access on site_settings" ON site_settings FOR UPDATE USING (true);
+
+-- Testimonials Policies
+CREATE POLICY "Allow public read access on testimonials" ON testimonials FOR SELECT USING (true);
+CREATE POLICY "Allow public insert access on testimonials" ON testimonials FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access on testimonials" ON testimonials FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete access on testimonials" ON testimonials FOR DELETE USING (true);
+
+-- What I Do Policies
+CREATE POLICY "Allow public read access on what_i_do" ON what_i_do FOR SELECT USING (true);
+CREATE POLICY "Allow public insert access on what_i_do" ON what_i_do FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access on what_i_do" ON what_i_do FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete access on what_i_do" ON what_i_do FOR DELETE USING (true);
+
+-- Payment Proofs Policies
+CREATE POLICY "Allow public read access on payment_proofs" ON payment_proofs FOR SELECT USING (true);
+CREATE POLICY "Allow public insert access on payment_proofs" ON payment_proofs FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access on payment_proofs" ON payment_proofs FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete access on payment_proofs" ON payment_proofs FOR DELETE USING (true);

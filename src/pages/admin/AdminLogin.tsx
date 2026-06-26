@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Lock, ArrowLeft } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
+import { Link } from 'react-router-dom';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
@@ -126,6 +127,13 @@ export default function AdminLogin() {
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? 'Signing in...' : 'Sign in'}
               </Button>
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-white/5">
+              <Link to="/" className="flex items-center justify-center text-sm text-gray-400 hover:text-white transition">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Website
+              </Link>
             </div>
           </form>
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/db';
 import { Service } from '../../types';
-import { Button, ConfirmModal } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { Trash2, Edit } from 'lucide-react';
 
 import { hasSupabase } from '../../lib/supabase';
@@ -13,8 +13,6 @@ export default function AdminServices() {
     title: '', description: '', benefits: [], originalPrice: '', promoPrice: '', promoEnabled: false
   });
   const [benefitInput, setBenefitInput] = useState('');
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [serviceToDelete, setServiceToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     loadServices();
@@ -26,26 +24,55 @@ export default function AdminServices() {
   };
 
   const handleSave = async () => {
-    if (currentService.id) {
-      await db.updateService(currentService as Service);
+    if (currentService.title && currentService.description) {
+      const itemToSave = { ...currentService } as Service;
+      const isUpdating = isEditing && currentService.id;
+
+      // Optimistic UI Update
+      if (isUpdating) {
+        setServices(prev => prev.map(item => item.id === itemToSave.id ? itemToSave : item));
+      } else {
+        const tempId = `temp-${Date.now()}`;
+        setServices(prev => [{...itemToSave, id: tempId}, ...prev]);
+      }
+
+      setIsEditing(false);
+      setCurrentService({ title: '', description: '', benefits: [], originalPrice: '', promoPrice: '', promoEnabled: false });
+
+      // Background DB operation
+      try {
+        if (isUpdating) {
+          await db.updateService(itemToSave);
+        } else {
+          await db.addService(itemToSave);
+        }
+        loadServices();
+      } catch (error) {
+        console.error("Error saving service:", error);
+        loadServices(); // Revert on error
+      }
     } else {
-      await db.addService(currentService as Omit<Service, 'id'>);
+      alert("Please provide at least a title and description");
     }
-    setIsEditing(false);
-    setCurrentService({ title: '', description: '', benefits: [], originalPrice: '', promoPrice: '', promoEnabled: false });
-    loadServices();
   };
 
-  const confirmDelete = (id: string) => {
-    setServiceToDelete(id);
-    setDeleteModalOpen(true);
-  };
+  const handleDelete = async (idToDelete: string) => {
+    if (idToDelete.startsWith('temp-')) {
+      alert("This service is still being saved. Please wait a moment.");
+      return;
+    }
 
-  const handleDelete = async () => {
-    if (serviceToDelete) {
-      await db.deleteService(serviceToDelete);
-      setServiceToDelete(null);
+    if (!window.confirm("Are you sure you want to delete this service?")) return;
+
+    // Optimistic UI Update
+    setServices(prev => prev.filter(item => item.id !== idToDelete));
+
+    try {
+      await db.deleteService(idToDelete);
       loadServices();
+    } catch (error) {
+      console.error("Error deleting service:", error);
+      loadServices(); // Revert on error
     }
   };
 
@@ -176,7 +203,7 @@ export default function AdminServices() {
               <button onClick={() => { setCurrentService(service); setIsEditing(true); }} className="p-2 text-gray-400 hover:text-white bg-black rounded-lg">
                 <Edit className="w-4 h-4" />
               </button>
-              <button onClick={() => confirmDelete(service.id)} className="p-2 text-red-500 hover:text-red-400 bg-black rounded-lg">
+              <button onClick={() => handleDelete(service.id)} className="p-2 text-red-500 hover:text-red-400 bg-black rounded-lg">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
@@ -193,14 +220,6 @@ export default function AdminServices() {
           </div>
         ))}
       </div>
-
-      <ConfirmModal
-        isOpen={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
-        onConfirm={handleDelete}
-        title="Delete Service"
-        message="Are you sure you want to delete this service? This action cannot be undone."
-      />
     </div>
   );
 }

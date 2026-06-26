@@ -163,7 +163,7 @@ export default function Training() {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Proof of Payment</label>
                   {formData.proofUrl ? (
                     <div className="relative inline-block w-full">
-                      <img src={formData.proofUrl} alt="Payment Proof" className="w-full h-48 object-cover rounded-lg border border-gray-200 dark:border-white/10" />
+                      <img src={formData.proofUrl} alt="Payment Proof" loading="lazy" className="w-full h-48 object-cover rounded-lg border border-gray-200 dark:border-white/10" />
                       <button 
                         type="button"
                         onClick={() => setFormData({...formData, proofUrl: ''})}

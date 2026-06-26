@@ -17,8 +17,14 @@ const supabaseUrl = (() => {
   if (!url.startsWith('http://') && !url.startsWith('https://')) {
     url = 'https://' + url;
   }
-  // Remove trailing slash
-  return url.replace(/\/$/, '');
+  // Try to parse and get just the origin in case the user pasted the /rest/v1 endpoint
+  try {
+    const parsed = new URL(url);
+    return parsed.origin;
+  } catch {
+    // Remove trailing slash
+    return url.replace(/\/$/, '');
+  }
 })();
 
 const supabaseAnonKey = sanitizeEnv(rawKey);

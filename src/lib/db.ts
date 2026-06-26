@@ -263,19 +263,22 @@ export const db = {
   // What I Do
   async getWhatIDo(): Promise<WhatIDoItem[]> {
     if (hasSupabase) {
-      const { data } = await supabase!.from('what_i_do').select('*').order('created_at', { ascending: true });
-      if (data && data.length > 0) {
-        return data.map(d => ({ id: d.id, title: d.title, description: d.description || '', imageUrl: d.image_url || '' }));
+      const { data, error } = await supabase!.from('what_i_do').select('*').order('created_at', { ascending: true });
+      if (error) {
+        console.error("Error fetching What I Do:", error);
+        return getLocal('what_i_do', defaultWhatIDo);
       }
+      return (data || []).map(d => ({ id: d.id, title: d.title, description: d.description || '', imageUrl: d.image_url || '' }));
     }
     return getLocal('what_i_do', defaultWhatIDo);
   },
   async addWhatIDo(item: Omit<WhatIDoItem, 'id'>) {
-    const newItem = { ...item, id: crypto.randomUUID() };
     if (hasSupabase) {
       const payload = { title: item.title, description: item.description, image_url: item.imageUrl };
-      await supabase!.from('what_i_do').insert([payload]);
+      const { error } = await supabase!.from('what_i_do').insert([payload]);
+      if (error) throw error;
     } else {
+      const newItem = { ...item, id: crypto.randomUUID() };
       const items = await this.getWhatIDo();
       setLocal('what_i_do', [...items, newItem]);
     }
@@ -283,7 +286,8 @@ export const db = {
   async updateWhatIDo(item: WhatIDoItem) {
     if (hasSupabase) {
       const payload = { title: item.title, description: item.description, image_url: item.imageUrl };
-      await supabase!.from('what_i_do').update(payload).eq('id', item.id);
+      const { error } = await supabase!.from('what_i_do').update(payload).eq('id', item.id);
+      if (error) throw error;
     } else {
       const items = await this.getWhatIDo();
       setLocal('what_i_do', items.map(i => i.id === item.id ? item : i));
@@ -291,7 +295,8 @@ export const db = {
   },
   async deleteWhatIDo(id: string) {
     if (hasSupabase) {
-      await supabase!.from('what_i_do').delete().eq('id', id);
+      const { error } = await supabase!.from('what_i_do').delete().eq('id', id);
+      if (error) throw error;
     } else {
       const items = await this.getWhatIDo();
       setLocal('what_i_do', items.filter(i => i.id !== id));
@@ -300,15 +305,14 @@ export const db = {
   
   // Sync Local Data to Supabase
   async syncLocalToSupabase() {
-    if (!hasSupabase) return false;
+    if (!hasSupabase || !supabase) return false;
 
     try {
       // 1. Sync Settings
       const localSettings = getLocal('site_settings', defaultSettings);
-      const { data: remoteSettings } = await supabase!.from('site_settings').select('*').single();
-      
-      if (!remoteSettings) {
+      if (localSettings) {
         const payload = {
+          id: localSettings.id || 'default-settings',
           bank_name: localSettings.bankName,
           account_name: localSettings.accountName,
           account_number: localSettings.accountNumber,
@@ -327,29 +331,27 @@ export const db = {
           graphics_training_price: localSettings.graphicsTrainingPrice,
           web_design_training_price: localSettings.webDesignTrainingPrice,
         };
-        await supabase!.from('site_settings').insert([payload]);
+        await supabase.from('site_settings').upsert([payload]);
       }
 
       // 2. Sync Portfolio
       const localPortfolio = getLocal('portfolio', defaultProjects);
-      const { data: remotePortfolio } = await supabase!.from('portfolio').select('*');
       if (localPortfolio.length > 0) {
-        const remoteTitles = new Set(remotePortfolio?.map(r => r.title) || []);
-        const toInsert = localPortfolio.filter(p => !remoteTitles.has(p.title)).map(p => ({
+        const toUpsert = localPortfolio.map(p => ({
+          id: p.id.startsWith('temp-') ? undefined : p.id,
           title: p.title,
           category: p.category,
           description: p.description,
           image_url: p.imageUrl
         }));
-        if (toInsert.length > 0) await supabase!.from('portfolio').insert(toInsert);
+        await supabase.from('portfolio').upsert(toUpsert, { onConflict: 'title' });
       }
 
       // 3. Sync Services
       const localServices = getLocal('services', defaultServices);
-      const { data: remoteServices } = await supabase!.from('services').select('*');
       if (localServices.length > 0) {
-        const remoteTitles = new Set(remoteServices?.map(s => s.title) || []);
-        const toInsert = localServices.filter(s => !remoteTitles.has(s.title)).map(s => ({
+        const toUpsert = localServices.map(s => ({
+          id: s.id.startsWith('temp-') ? undefined : s.id,
           title: s.title,
           description: s.description,
           benefits: s.benefits || [],
@@ -357,15 +359,14 @@ export const db = {
           promo_price: s.promoPrice,
           promo_enabled: s.promoEnabled
         }));
-        if (toInsert.length > 0) await supabase!.from('services').insert(toInsert);
+        await supabase.from('services').upsert(toUpsert, { onConflict: 'title' });
       }
 
       // 4. Sync Testimonials
       const localTestimonials = getLocal('testimonials', defaultTestimonials);
-      const { data: remoteTestimonials } = await supabase!.from('testimonials').select('*');
       if (localTestimonials.length > 0) {
-        const remoteNames = new Set(remoteTestimonials?.map(t => t.name) || []);
-        const toInsert = localTestimonials.filter(t => !remoteNames.has(t.name)).map(t => ({
+        const toUpsert = localTestimonials.map(t => ({
+          id: t.id.startsWith('temp-') ? undefined : t.id,
           name: t.name,
           role: t.role,
           company: t.company,
@@ -373,20 +374,19 @@ export const db = {
           image_url: t.imageUrl,
           status: t.status || 'approved'
         }));
-        if (toInsert.length > 0) await supabase!.from('testimonials').insert(toInsert);
+        await supabase.from('testimonials').upsert(toUpsert, { onConflict: 'name' });
       }
 
       // 5. Sync What I Do
       const localWhatIDo = getLocal('what_i_do', defaultWhatIDo);
-      const { data: remoteWhatIDo } = await supabase!.from('what_i_do').select('*');
       if (localWhatIDo.length > 0) {
-        const remoteTitles = new Set(remoteWhatIDo?.map(w => w.title) || []);
-        const toInsert = localWhatIDo.filter(w => !remoteTitles.has(w.title)).map(w => ({
+        const toUpsert = localWhatIDo.map(w => ({
+          id: w.id.startsWith('temp-') ? undefined : w.id,
           title: w.title,
           description: w.description,
           image_url: w.imageUrl
         }));
-        if (toInsert.length > 0) await supabase!.from('what_i_do').insert(toInsert);
+        await supabase.from('what_i_do').upsert(toUpsert, { onConflict: 'title' });
       }
 
       return true;
