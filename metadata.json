@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Digital Agency Portfolio",
+  "description": "A high-performance digital agency portfolio featuring a secure admin dashboard, real-time data synchronization with Supabase, and a polished UI.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

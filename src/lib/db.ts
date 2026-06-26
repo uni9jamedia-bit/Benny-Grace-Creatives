@@ -102,7 +102,8 @@ export const db = {
   async updateSettings(settings: SiteSettings) {
     if (hasSupabase) {
       const payload = { id: settings.id, bank_name: settings.bankName, account_name: settings.accountName, account_number: settings.accountNumber, phone: settings.phone, email: settings.email, whatsapp: settings.whatsapp, facebook: settings.facebook, instagram: settings.instagram, tiktok: settings.tiktok, address: settings.address, hero_headline: settings.heroHeadline, hero_subheadline: settings.heroSubheadline, about_text: settings.aboutText, about_image: settings.aboutImage, why_choose_us_image: settings.whyChooseUsImage, graphics_training_price: settings.graphicsTrainingPrice, web_design_training_price: settings.webDesignTrainingPrice };
-      await supabase!.from('site_settings').upsert(payload);
+      const { error } = await supabase!.from('site_settings').upsert(payload);
+      if (error) throw error;
     } else {
       setLocal('site_settings', settings);
     }
@@ -119,11 +120,12 @@ export const db = {
     return getLocal('services', defaultServices);
   },
   async addService(service: Omit<Service, 'id'>) {
-    const newService = { ...service, id: crypto.randomUUID() };
     if (hasSupabase) {
       const payload = { title: service.title, description: service.description, benefits: service.benefits, original_price: service.originalPrice, promo_price: service.promoPrice, promo_enabled: service.promoEnabled };
-      await supabase!.from('services').insert([payload]);
+      const { error } = await supabase!.from('services').insert([payload]);
+      if (error) throw error;
     } else {
+      const newService = { ...service, id: crypto.randomUUID() };
       const services = await this.getServices();
       setLocal('services', [...services, newService]);
     }
@@ -131,7 +133,8 @@ export const db = {
   async updateService(service: Service) {
     if (hasSupabase) {
       const payload = { title: service.title, description: service.description, benefits: service.benefits, original_price: service.originalPrice, promo_price: service.promoPrice, promo_enabled: service.promoEnabled };
-      await supabase!.from('services').update(payload).eq('id', service.id);
+      const { error } = await supabase!.from('services').update(payload).eq('id', service.id);
+      if (error) throw error;
     } else {
       const services = await this.getServices();
       setLocal('services', services.map(s => s.id === service.id ? service : s));
@@ -139,7 +142,8 @@ export const db = {
   },
   async deleteService(id: string) {
     if (hasSupabase) {
-      await supabase!.from('services').delete().eq('id', id);
+      const { error } = await supabase!.from('services').delete().eq('id', id);
+      if (error) throw error;
     } else {
       const services = await this.getServices();
       setLocal('services', services.filter(s => s.id !== id));
@@ -157,11 +161,12 @@ export const db = {
     return getLocal('portfolio', defaultProjects);
   },
   async addProject(project: Omit<Project, 'id'>) {
-    const newProject = { ...project, id: crypto.randomUUID() };
     if (hasSupabase) {
       const payload = { title: project.title, category: project.category, description: project.description, image_url: project.imageUrl };
-      await supabase!.from('portfolio').insert([payload]);
+      const { error } = await supabase!.from('portfolio').insert([payload]);
+      if (error) throw error;
     } else {
+      const newProject = { ...project, id: crypto.randomUUID() };
       const projects = await this.getPortfolio();
       setLocal('portfolio', [...projects, newProject]);
     }
@@ -169,7 +174,8 @@ export const db = {
   async updateProject(project: Project) {
     if (hasSupabase) {
       const payload = { title: project.title, category: project.category, description: project.description, image_url: project.imageUrl };
-      await supabase!.from('portfolio').update(payload).eq('id', project.id);
+      const { error } = await supabase!.from('portfolio').update(payload).eq('id', project.id);
+      if (error) throw error;
     } else {
       const projects = await this.getPortfolio();
       setLocal('portfolio', projects.map(p => p.id === project.id ? project : p));
@@ -177,7 +183,8 @@ export const db = {
   },
   async deleteProject(id: string) {
     if (hasSupabase) {
-      await supabase!.from('portfolio').delete().eq('id', id);
+      const { error } = await supabase!.from('portfolio').delete().eq('id', id);
+      if (error) throw error;
     } else {
       const projects = await this.getPortfolio();
       setLocal('portfolio', projects.filter(p => p.id !== id));
@@ -194,13 +201,15 @@ export const db = {
     return local.map(t => ({ ...t, status: t.status || 'approved' }));
   },
   async addTestimonial(testimonial: Omit<Testimonial, 'id'>) {
-    const newTestimonial = { ...testimonial, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-    if (!newTestimonial.status) newTestimonial.status = 'pending';
-    
     if (hasSupabase) {
-      const payload = { name: testimonial.name, role: testimonial.role, company: testimonial.company, text: testimonial.text, image_url: testimonial.imageUrl, status: newTestimonial.status, created_at: newTestimonial.createdAt };
-      await supabase!.from('testimonials').insert([payload]);
+      const status = testimonial.status || 'pending';
+      const createdAt = new Date().toISOString();
+      const payload = { name: testimonial.name, role: testimonial.role, company: testimonial.company, text: testimonial.text, image_url: testimonial.imageUrl, status: status, created_at: createdAt };
+      const { error } = await supabase!.from('testimonials').insert([payload]);
+      if (error) throw error;
     } else {
+      const newTestimonial = { ...testimonial, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+      if (!newTestimonial.status) newTestimonial.status = 'pending';
       const testimonials = await this.getTestimonials();
       setLocal('testimonials', [...testimonials, newTestimonial]);
     }
@@ -208,7 +217,8 @@ export const db = {
   async updateTestimonial(testimonial: Testimonial) {
     if (hasSupabase) {
       const payload = { name: testimonial.name, role: testimonial.role, company: testimonial.company, text: testimonial.text, image_url: testimonial.imageUrl, status: testimonial.status };
-      await supabase!.from('testimonials').update(payload).eq('id', testimonial.id);
+      const { error } = await supabase!.from('testimonials').update(payload).eq('id', testimonial.id);
+      if (error) throw error;
     } else {
       const testimonials = await this.getTestimonials();
       setLocal('testimonials', testimonials.map(t => t.id === testimonial.id ? testimonial : t));
@@ -216,7 +226,8 @@ export const db = {
   },
   async deleteTestimonial(id: string) {
     if (hasSupabase) {
-      await supabase!.from('testimonials').delete().eq('id', id);
+      const { error } = await supabase!.from('testimonials').delete().eq('id', id);
+      if (error) throw error;
     } else {
       const testimonials = await this.getTestimonials();
       setLocal('testimonials', testimonials.filter(t => t.id !== id));
@@ -225,11 +236,12 @@ export const db = {
 
   // Payment Proofs
   async submitPaymentProof(proof: Omit<PaymentProof, 'id' | 'createdAt' | 'status'>) {
-    const newProof: PaymentProof = { ...proof, id: crypto.randomUUID(), status: 'pending', createdAt: new Date().toISOString() };
     if (hasSupabase) {
       const payload = { full_name: proof.fullName, email: proof.email, phone: proof.phone, proof_url: proof.proofUrl, program: proof.program, status: 'pending' };
-      await supabase!.from('payment_proofs').insert([payload]);
+      const { error } = await supabase!.from('payment_proofs').insert([payload]);
+      if (error) throw error;
     } else {
+      const newProof: PaymentProof = { ...proof, id: crypto.randomUUID(), status: 'pending', createdAt: new Date().toISOString() };
       const proofs = getLocal<PaymentProof[]>('payment_proofs', []);
       setLocal('payment_proofs', [...proofs, newProof]);
     }
@@ -245,7 +257,8 @@ export const db = {
   },
   async updatePaymentProofStatus(id: string, status: 'approved' | 'rejected') {
     if (hasSupabase) {
-      await supabase!.from('payment_proofs').update({ status }).eq('id', id);
+      const { error } = await supabase!.from('payment_proofs').update({ status }).eq('id', id);
+      if (error) throw error;
     } else {
       const proofs = await this.getPaymentProofs();
       setLocal('payment_proofs', proofs.map(p => p.id === id ? { ...p, status } : p));
