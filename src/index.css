@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #FFFFFF;
+  --color-secondary: #000000;
+  --color-accent: #DC2626; /* red-600 */
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    @apply bg-white text-black dark:bg-black dark:text-white font-sans antialiased overflow-x-hidden transition-colors duration-300;
+  }
+}
+
+/* Custom scrollbar for a premium feel */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-gray-100 dark:bg-[#111]; 
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 dark:bg-[#333] rounded-md;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-red-600; 
+}
+
