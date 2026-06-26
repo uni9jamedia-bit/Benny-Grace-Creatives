@@ -1,111 +1,92 @@
--- Supabase SQL Schema for Benny Grace Creatives
+-- Copy and paste this into the Supabase SQL Editor and run it
 
--- Enable UUID extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
--- 1. site_settings Table
-CREATE TABLE IF NOT EXISTS public.site_settings (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    bank_name TEXT,
-    account_name TEXT,
-    account_number TEXT,
-    phone TEXT,
-    email TEXT,
-    whatsapp TEXT,
-    facebook TEXT,
-    instagram TEXT,
-    tiktok TEXT,
-    address TEXT,
-    hero_headline TEXT,
-    hero_subheadline TEXT,
-    about_text TEXT,
-    about_image TEXT,
-    why_choose_us_image TEXT,
-    graphics_training_price TEXT,
-    web_design_training_price TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+CREATE TABLE IF NOT EXISTS site_settings (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  bank_name text,
+  account_name text,
+  account_number text,
+  phone text,
+  email text,
+  whatsapp text,
+  facebook text,
+  instagram text,
+  tiktok text,
+  address text,
+  hero_headline text,
+  hero_subheadline text,
+  about_text text,
+  about_image text,
+  why_choose_us_image text,
+  graphics_training_price text,
+  web_design_training_price text
 );
 
--- 2. services Table
-CREATE TABLE IF NOT EXISTS public.services (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title TEXT NOT NULL,
-    description TEXT,
-    benefits JSONB DEFAULT '[]'::jsonb,
-    original_price TEXT,
-    promo_price TEXT,
-    promo_enabled BOOLEAN DEFAULT false,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+CREATE TABLE IF NOT EXISTS services (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  title text,
+  description text,
+  benefits text[],
+  original_price text,
+  promo_price text,
+  promo_enabled boolean
 );
 
--- 3. portfolio Table
-CREATE TABLE IF NOT EXISTS public.portfolio (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title TEXT NOT NULL,
-    category TEXT,
-    description TEXT,
-    image_url TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+CREATE TABLE IF NOT EXISTS portfolio (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  title text,
+  category text,
+  description text,
+  image_url text,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now())
 );
 
--- 4. testimonials Table
-CREATE TABLE IF NOT EXISTS public.testimonials (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    name TEXT NOT NULL,
-    role TEXT,
-    company TEXT,
-    text TEXT,
-    image_url TEXT,
-    status TEXT DEFAULT 'pending',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+CREATE TABLE IF NOT EXISTS testimonials (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  name text,
+  role text,
+  company text,
+  text text,
+  image_url text,
+  status text DEFAULT 'approved',
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now())
 );
 
--- 5. payment_proofs Table
-CREATE TABLE IF NOT EXISTS public.payment_proofs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    full_name TEXT NOT NULL,
-    email TEXT,
-    phone TEXT,
-    proof_url TEXT,
-    program TEXT,
-    status TEXT DEFAULT 'pending',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+CREATE TABLE IF NOT EXISTS what_i_do (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  title text,
+  description text,
+  image_url text,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now())
 );
 
--- 6. what_i_do Table
-CREATE TABLE IF NOT EXISTS public.what_i_do (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title TEXT NOT NULL,
-    description TEXT,
-    image_url TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+CREATE TABLE IF NOT EXISTS payment_proofs (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  name text,
+  email text,
+  service text,
+  amount text,
+  image_url text,
+  date timestamp with time zone DEFAULT timezone('utc'::text, now()),
+  status text DEFAULT 'pending'
 );
 
--- Set up Row Level Security (RLS) policies
--- Note: These policies allow completely public access for ease of setup.
--- You can tighten these in Supabase later for production if necessary.
+-- Insert default site settings if it's empty
+INSERT INTO site_settings (
+  id, bank_name, account_name, account_number, phone, email, whatsapp, 
+  hero_headline, hero_subheadline, about_text
+) 
+SELECT 
+  gen_random_uuid(), 'OPAY', 'CHIEMEZIE CHIMUANYA', '8039542598', '08039542598', 'bennygrace2001@gmail.com', '08039542598',
+  'Transforming Ideas Into Stunning Designs & AI-Powered Websites',
+  'We help businesses, brands, and entrepreneurs stand out through professional graphics design, modern websites, branding, and digital innovation.',
+  'BENNY GRACE CREATIVES is a trusted digital design and web development brand.'
+WHERE NOT EXISTS (SELECT 1 FROM site_settings);
 
-ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.portfolio ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.testimonials ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.payment_proofs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.what_i_do ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Enable read access for all users" ON public.site_settings FOR SELECT USING (true);
-CREATE POLICY "Enable write access for all users" ON public.site_settings FOR ALL USING (true);
-
-CREATE POLICY "Enable read access for all users" ON public.services FOR SELECT USING (true);
-CREATE POLICY "Enable write access for all users" ON public.services FOR ALL USING (true);
-
-CREATE POLICY "Enable read access for all users" ON public.portfolio FOR SELECT USING (true);
-CREATE POLICY "Enable write access for all users" ON public.portfolio FOR ALL USING (true);
-
-CREATE POLICY "Enable read access for all users" ON public.testimonials FOR SELECT USING (true);
-CREATE POLICY "Enable write access for all users" ON public.testimonials FOR ALL USING (true);
-
-CREATE POLICY "Enable read access for all users" ON public.payment_proofs FOR SELECT USING (true);
-CREATE POLICY "Enable write access for all users" ON public.payment_proofs FOR ALL USING (true);
-
-CREATE POLICY "Enable read access for all users" ON public.what_i_do FOR SELECT USING (true);
-CREATE POLICY "Enable write access for all users" ON public.what_i_do FOR ALL USING (true);
+-- Disable Row Level Security (RLS) so the app can freely read and write
+-- Since this is a personal portfolio app and you don't have user accounts set up for visitors
+ALTER TABLE site_settings DISABLE ROW LEVEL SECURITY;
+ALTER TABLE services DISABLE ROW LEVEL SECURITY;
+ALTER TABLE portfolio DISABLE ROW LEVEL SECURITY;
+ALTER TABLE testimonials DISABLE ROW LEVEL SECURITY;
+ALTER TABLE what_i_do DISABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_proofs DISABLE ROW LEVEL SECURITY;
