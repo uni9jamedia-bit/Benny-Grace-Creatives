@@ -3,7 +3,7 @@
 -- 1. Create Tables
 CREATE TABLE services (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title TEXT NOT NULL,
+    title TEXT NOT NULL UNIQUE,
     description TEXT,
     benefits JSONB,
     original_price TEXT,
@@ -14,7 +14,7 @@ CREATE TABLE services (
 
 CREATE TABLE portfolio (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title TEXT NOT NULL,
+    title TEXT NOT NULL UNIQUE,
     category TEXT,
     description TEXT,
     image_url TEXT,
@@ -23,7 +23,7 @@ CREATE TABLE portfolio (
 
 CREATE TABLE testimonials (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    name TEXT NOT NULL,
+    name TEXT NOT NULL UNIQUE,
     role TEXT,
     text TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -31,7 +31,7 @@ CREATE TABLE testimonials (
 
 CREATE TABLE what_i_do (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title TEXT NOT NULL,
+    title TEXT NOT NULL UNIQUE,
     description TEXT,
     image_url TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -87,12 +87,14 @@ ALTER TABLE portfolio ENABLE ROW LEVEL SECURITY;
 ALTER TABLE testimonials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE site_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payment_proofs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE what_i_do ENABLE ROW LEVEL SECURITY;
 
 -- Public can read everything except payment proofs
 CREATE POLICY "Public can read services" ON services FOR SELECT USING (true);
 CREATE POLICY "Public can read portfolio" ON portfolio FOR SELECT USING (true);
 CREATE POLICY "Public can read testimonials" ON testimonials FOR SELECT USING (true);
 CREATE POLICY "Public can read settings" ON site_settings FOR SELECT USING (true);
+CREATE POLICY "Public can read what_i_do" ON what_i_do FOR SELECT USING (true);
 
 -- Public can insert payment proofs
 CREATE POLICY "Public can insert payment proofs" ON payment_proofs FOR INSERT WITH CHECK (true);
@@ -103,3 +105,4 @@ CREATE POLICY "Admin full access portfolio" ON portfolio FOR ALL USING (auth.rol
 CREATE POLICY "Admin full access testimonials" ON testimonials FOR ALL USING (auth.role() = 'authenticated');
 CREATE POLICY "Admin full access settings" ON site_settings FOR ALL USING (auth.role() = 'authenticated');
 CREATE POLICY "Admin full access payment_proofs" ON payment_proofs FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Admin full access what_i_do" ON what_i_do FOR ALL USING (auth.role() = 'authenticated');
